@@ -291,7 +291,13 @@ monstersArray.forEach(monster => {
         return;
     }
 
-    if (monster.power <= 0) return;
+    // 👉 C'EST ICI QU'IL FAUT LE METTRE :
+    if (monster.power <= 0 || (monster.hp !== undefined && monster.hp <= 0)) {
+        io.emit('monsterRemoved', { id: monster.id });
+        delete monsters[monster.id];
+        return;
+    }
+
     if (playerCandidates.length === 0) return;
 
     let targetPlayer = null;
