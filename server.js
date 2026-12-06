@@ -56,9 +56,11 @@ io.on('connection', (socket) => {
       Strength: data.sonstr 
     };
 
-    // Diffuser les infos de ce NOUVEAU joueur à tous les autres déjà connectés
-    io.emit('newPlayer', players[data.id]);
-    
+// Informe les AUTRES joueurs de l'arrivée du nouveau
+socket.broadcast.emit('newPlayer', players[socket.id]);
+
+// Envoie TOUS les joueurs (y compris ceux déjà connectés) au nouveau joueur
+socket.emit('currentPlayers', players); 
     const listeJoueurs = Object.values(players);
     console.log("Liste des joueurs envoyée :", listeJoueurs);
     
