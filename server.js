@@ -216,10 +216,6 @@ socket.on('missile', (data) => {
 
     console.log(`Missile ajouté ! Total en cours : ${listeMissiles.length}`);
 });
-
-    // Nettoyer si le joueur quitte de lui-même
-});
-
   // 4. Écouter les mouvements du joueur en temps réel
   
 function moveMonstersServer() {
