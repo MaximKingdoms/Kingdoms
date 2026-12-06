@@ -46,8 +46,8 @@ io.on('connection', (socket) => {
   socket.on('playerfound', (data) => {
     console.log(`Joueur connecté : ${data.nomjoueur}`);
 
-    players[socket.id] = {
-      id: socket.id,
+    players[data.id] = {
+      id: data.id,
       Nomhero: data.nomjoueur,
       XY: data.mapxxx,      
       Yx: data.mapyyy,      
@@ -57,7 +57,7 @@ io.on('connection', (socket) => {
     };
 
     // Diffuser les infos de ce NOUVEAU joueur à tous les autres déjà connectés
-    io.emit('newPlayer', players[socket.id]);
+    io.emit('newPlayer', players[data.id]);
     
     const listeJoueurs = Object.values(players);
     console.log("Liste des joueurs envoyée :", listeJoueurs);
@@ -67,16 +67,16 @@ io.on('connection', (socket) => {
 
     // 2. Écouter l'événement de mouvement envoyé par le client
 socket.on('playerMoved2', (donneesPosition) => {
-    if (players[socket.id]) {
+    if (players[donnesPosition.id]) {
             console.log("Nouvelle position = " + donneesPosition.pixelX);
         // On stocke les coordonnées en pixels reçues du client
-        players[socket.id].XY = donneesPosition.pixelX -25;
-        players[socket.id].Yx = donneesPosition.pixelY -25;
+        players[donnesPosition.id].XY = donneesPosition.pixelX -25;
+        players[donnesPosition.id].Yx = donneesPosition.pixelY -25;
 //        players[socket.id].caseX = donneesPosition.caseX;
 //     players[socket.id].caseY = donneesPosition.caseY;
 
       // Diffuse la nouvelle position aux autres joueurs
-        resetMiniteurInactivite(socket);
+        resetMiniteurInactivite(donnesPosition);
     }
   });
         // Le joueur a bougé, on remet le compteur à zéro
