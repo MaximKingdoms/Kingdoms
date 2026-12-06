@@ -99,125 +99,99 @@ io.on('connection', (socket) => {
       socket.broadcast.emit('disconnectPlayer', socket.id);
     }
   });
-});
-        // Le stockage en RAM
+// <--- SUPPRIME LE "});" QUI ÉTAIT ICI !
+
+  // Tous ces événements doivent rester À L'INTÉRIEUR de io.on('connection') :
   socket.on('summonisdead', (summonid) => {
-            delete summons[summonid]; // Supprime le monstre de l'objet global
+    delete summons[summonid];
   });
+
   socket.on('monsterisdead', (monsterid) => {
-            delete monsters[monsterid]; // Supprime le monstre de l'objet global
+    delete monsters[monsterid];
   });
-  // 3. Gestion des dégâts / coups reçus
+
   socket.on('hitfromplayer', (hitdata) => {
     Object.values(players).forEach(player => {
       if (player.id === hitdata.playername) {
         player.Currenthp = hitdata.playerhp;
       }
     });
-    // Diffuser l'information du coup à tout le monde
     socket.broadcast.emit('informofhit', {
       playernametouched: hitdata.playername, 
       playerhptouched: hitdata.playerhp
     });
   });
 
-socket.on('missileisdead', (data) => {
-    // Supprime le missile qui correspond à l'ID reçu
+  socket.on('missileisdead', (data) => {
     listeMissiles = listeMissiles.filter(missile => missile.id !== data.id);
-    
-    console.log(`Missile détruit ! Total en cours : ${listeMissiles.length}`);
-});
-
-        
-socket.on('hitmonster', (hitdata) => {
-      if (monsters[hitdata.monstername]) {
-        monsters[hitdata.monstername].power = hitdata.monsterhp;
-      }
-
-  });
-socket.on('hitsummon', (hitdata) => {
-      if (summons[hitdata.monstername]) {
-        summons[hitdata.monstername].power = hitdata.monsterhp;
-      }
-
   });
 
+  socket.on('hitmonster', (hitdata) => {
+    if (monsters[hitdata.monstername]) {
+      monsters[hitdata.monstername].power = hitdata.monsterhp;
+    }
+  });
 
-  // 1. Tableau global pour stocker tous les missiles actifs
+  socket.on('hitsummon', (hitdata) => {
+    if (summons[hitdata.monstername]) {
+      summons[hitdata.monstername].power = hitdata.monsterhp;
+    }
+  });
 
-const monstersArray = [];
-const listeSummons = [];
-socket.on('monstre', (data) => {
+  socket.on('monstre', (data) => {
     const posX = data.XY ?? 0;
     const posY = data.Yx ?? 0;
-
     let monsterid = Math.random().toString(36).substring(2, 9);
     monsters[monsterid] = {
-        id: monsterid,
-        x: posX,
-        y: posY,
-        power: data.hp, 
-        class: data.monsterclass,
-        playerbound: data.playername
+      id: monsterid,
+      x: posX,
+      y: posY,
+      power: data.hp, 
+      class: data.monsterclass,
+      playerbound: data.playername
     };
+  });
 
-    // CORRIGÉ : Syntaxe propre avec des backticks
-    console.log(`Monstre ${monsters[monsterid].class} ajouté ! (ID: ${monsterid})`);
-});
-
-socket.on('summon', (data) => {
+  socket.on('summon', (data) => {
     const posX = data.XY ?? 0;
     const posY = data.Yx ?? 0;
-
     let summonid = Math.random().toString(36).substring(2, 9);
     summons[summonid] = {
-        id: summonid,
-        x: posX,
-        y: posY,
-        power: data.hp, 
-        class: data.summonclass,
-        playerbound: data.playername
+      id: summonid,
+      x: posX,
+      y: posY,
+      power: data.hp, 
+      class: data.summonclass,
+      playerbound: data.playername
     };
+  });
 
-    // CORRIGÉ : Syntaxe propre avec des backticks
-    console.log(`Summon ${summons[summonid].class} ajouté ! (ID: ${summonid})`);
-});
+  socket.on('missile', (data) => {
+    // Sécurité : vérifie que le joueur existe avant de lire players[data.id].XY
+    const tireur = players[socket.id] || players[data.id];
+    if (!tireur) return;
 
-
-// 2. Écoute de l'événement à chaque tir
-socket.on('missile', (data) => {
-    // Valider ou assigner des valeurs par défaut
     const posX = (data.XY) ?? 0;
     const posY = (data.Yx) ?? 0;
 
-  console.log("Missile lancé");
-  console.log("2. Serveur reçoit missile :", data, "Joueur :", players[data.id]);
-
-    // 3. Création du nouvel objet missile
     const nouveauMissile = {
-            
-        id: Math.random().toString(36).substring(2, 9), // Identifiant unique utile pour le nettoyage
-        x: players[data.id].XY +25,
-        y: players[data.id].Yx +25,
-        targetx: posX,
-        targety: posY,
-        power: data.hp, // Optionnel : vitesse de déplacement
-        playershot: data.id,
-        playerclass: players[data.id].Class,
-        createdAt: Date.now(),
-        typeofmissile: data.type
-     
-    
+      id: Math.random().toString(36).substring(2, 9),
+      x: tireur.XY + 25,
+      y: tireur.Yx + 25,
+      targetx: posX,
+      targety: posY,
+      power: data.hp,
+      playershot: tireur.id,
+      playerclass: tireur.Class,
+      createdAt: Date.now(),
+      typeofmissile: data.type
     };
 
-
-    // 4. Ajout du missile dans le tableau
     listeMissiles.push(nouveauMissile);
+  });
 
-    console.log(`Missile ajouté ! Total en cours : ${listeMissiles.length}`);
-});
-  // 4. Écouter les mouvements du joueur en temps réel
-  
+}); // <--- PLACE LA FERMETURE DE io.on('connection') ICI, TOUT À LA FIN
+
 function moveMonstersServer() {
     const survivantsMissiles = [];
         
