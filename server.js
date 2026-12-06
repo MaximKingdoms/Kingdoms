@@ -46,72 +46,60 @@ io.on('connection', (socket) => {
   socket.on('playerfound', (data) => {
     console.log(`Joueur connecté : ${data.nomjoueur}`);
 
-    players[data.id] = {
-      id: data.id,
+    players[socket.id] = {
+      id: socket.id, // Utilisation stricte de socket.id
+      dbId: data.id,
       Nomhero: data.nomjoueur,
-      XY: data.mapxxx,      
-      Yx: data.mapyyy,      
+      XY: Number(data.mapxxx) || 0,      
+      Yx: Number(data.mapyyy) || 0,      
       Currenthp: data.actualhp,       
       Class: data.actualclass,      
       Strength: data.sonstr 
     };
 
-// Informe les AUTRES joueurs de l'arrivée du nouveau
-socket.broadcast.emit('newPlayer', players[socket.id]);
-
-// Envoie TOUS les joueurs (y compris ceux déjà connectés) au nouveau joueur
-socket.emit('currentPlayers', players); 
-    const listeJoueurs = Object.values(players);
-    console.log("Liste des joueurs envoyée :", listeJoueurs);
+    // Envoie le nouveau joueur aux autres
+    socket.broadcast.emit('newPlayer', players[socket.id]);
     
-    // 1. Initialiser le minuteur dès la connexion
+    // Envoie la liste complète des joueurs au nouvel arrivant
+    socket.emit('currentPlayers', players);
+    
     resetMiniteurInactivite(socket);
+  });
 
-        // Le joueur a bougé, on remet le compteur à zéro
-        
-        // Logique de déplacement ici (ex: mettre à jour les coordonnées x, y)
-    });
-    // 2. Écouter l'événement de mouvement envoyé par le client
-socket.on('playerMoved2', (donneesPosition) => {
-    if (players[donnesPosition.id]) {
-            console.log("Nouvelle position = " + donneesPosition.pixelX);
-        // On stocke les coordonnées en pixels reçues du client
-        players[donnesPosition.id].XY = donneesPosition.pixelX -25;
-        players[donnesPosition.id].Yx = donneesPosition.pixelY -25;
-//        players[socket.id].caseX = donneesPosition.caseX;
-//     players[socket.id].caseY = donneesPosition.caseY;
-
-      // Diffuse la nouvelle position aux autres joueurs
-        resetMiniteurInactivite(donnesPosition);
+  // 2. Écouteur de mouvement (sorti de playerfound)
+  socket.on('playerMoved2', (donneesPosition) => {
+    if (players[socket.id]) {
+      players[socket.id].XY = donneesPosition.pixelX - 25;
+      players[socket.id].Yx = donneesPosition.pixelY - 25;
+      resetMiniteurInactivite(socket);
     }
   });
 
-  // 5. Gérer la déconnexion d'un joueur
-  
+  // 3. Déconnexion
   socket.on('disconnect', () => {
     console.log('Joueur déconnecté :', socket.id);
-   for (const idMonstre in monsters) {
-        // On vérifie si le monstre appartient au joueur qui vient de se déconnecter
-        if (monsters[idMonstre].playerbound === socket.id) {
-            delete monsters[idMonstre]; // Supprime le monstre de l'objet global
-        }
+    
+    for (const idMonstre in monsters) {
+      if (monsters[idMonstre].playerbound === socket.id) {
+        delete monsters[idMonstre];
+      }
     }
     for (const idSummon in summons) {
-        // On vérifie si le monstre appartient au joueur qui vient de se déconnecter
-        if (summons[idSummon].playerbound === socket.id) {
-            delete summons[idSummon]; // Supprime le monstre de l'objet global
-        }
+      if (summons[idSummon].playerbound === socket.id) {
+        delete summons[idSummon];
+      }
     }
-    sauvegarderJoueur(players[socket.id]);
-        clearTimeout(joueursInactifs.get(socket.id));
-        joueursInactifs.delete(socket.id);
-    
+
     if (players[socket.id]) {
+      sauvegarderJoueur(players[socket.id]);
+      clearTimeout(joueursInactifs.get(socket.id));
+      joueursInactifs.delete(socket.id);
+      
       delete players[socket.id];
       socket.broadcast.emit('disconnectPlayer', socket.id);
-      socket.disconnect(true);
     }
   });
+});
         // Le stockage en RAM
   socket.on('summonisdead', (summonid) => {
             delete summons[summonid]; // Supprime le monstre de l'objet global
