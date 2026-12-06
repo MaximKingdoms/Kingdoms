@@ -44,11 +44,11 @@ io.on('connection', (socket) => {
 
   // 1. Initialisation du joueur
   socket.on('playerfound', (data) => {
-    console.log(`Joueur connecté : ${data.nomjoueur}`);
+    const pid = data?.id || socket.id;
+    console.log(`Joueur connecté : ${data.nomjoueur} (ID: ${pid})`);
 
-    players[socket.id] = {
-      id: socket.id, // Utilisation stricte de socket.id
-      dbId: data.id,
+    players[pid] = {
+      id: pid,
       Nomhero: data.nomjoueur,
       XY: Number(data.mapxxx) || 0,      
       Yx: Number(data.mapyyy) || 0,      
@@ -57,20 +57,21 @@ io.on('connection', (socket) => {
       Strength: data.sonstr 
     };
 
-    // Envoie le nouveau joueur aux autres
-    socket.broadcast.emit('newPlayer', players[socket.id]);
+    // Envoie le nouveau joueur à tous les autres déjà connectés
+    socket.broadcast.emit('newPlayer', players[pid]);
     
-    // Envoie la liste complète des joueurs au nouvel arrivant
+    // Envoie la liste complète des joueurs déjà présents au nouvel arrivant
     socket.emit('currentPlayers', players);
     
     resetMiniteurInactivite(socket);
   });
 
-  // 2. Écouteur de mouvement (sorti de playerfound)
+  // 2. Écouteur de mouvement
   socket.on('playerMoved2', (donneesPosition) => {
-    if (players[socket.id]) {
-      players[socket.id].XY = donneesPosition.pixelX - 25;
-      players[socket.id].Yx = donneesPosition.pixelY - 25;
+    const pid = donneesPosition?.id || socket.id;
+    if (players[pid]) {
+      players[pid].XY = donneesPosition.pixelX - 25;
+      players[pid].Yx = donneesPosition.pixelY - 25;
       resetMiniteurInactivite(socket);
     }
   });
@@ -99,9 +100,8 @@ io.on('connection', (socket) => {
       socket.broadcast.emit('disconnectPlayer', socket.id);
     }
   });
-// <--- SUPPRIME LE "});" QUI ÉTAIT ICI !
 
-  // Tous ces événements doivent rester À L'INTÉRIEUR de io.on('connection') :
+  // 4. Événements de combat, monstres, summons et missiles
   socket.on('summonisdead', (summonid) => {
     delete summons[summonid];
   });
@@ -124,6 +124,7 @@ io.on('connection', (socket) => {
 
   socket.on('missileisdead', (data) => {
     listeMissiles = listeMissiles.filter(missile => missile.id !== data.id);
+    console.log(`Missile détruit ! Total en cours : ${listeMissiles.length}`);
   });
 
   socket.on('hitmonster', (hitdata) => {
@@ -141,6 +142,7 @@ io.on('connection', (socket) => {
   socket.on('monstre', (data) => {
     const posX = data.XY ?? 0;
     const posY = data.Yx ?? 0;
+
     let monsterid = Math.random().toString(36).substring(2, 9);
     monsters[monsterid] = {
       id: monsterid,
@@ -150,11 +152,14 @@ io.on('connection', (socket) => {
       class: data.monsterclass,
       playerbound: data.playername
     };
+
+    console.log(`Monstre ${monsters[monsterid].class} ajouté ! (ID: ${monsterid})`);
   });
 
   socket.on('summon', (data) => {
     const posX = data.XY ?? 0;
     const posY = data.Yx ?? 0;
+
     let summonid = Math.random().toString(36).substring(2, 9);
     summons[summonid] = {
       id: summonid,
@@ -164,11 +169,12 @@ io.on('connection', (socket) => {
       class: data.summonclass,
       playerbound: data.playername
     };
+
+    console.log(`Summon ${summons[summonid].class} ajouté ! (ID: ${summonid})`);
   });
 
   socket.on('missile', (data) => {
-    // Sécurité : vérifie que le joueur existe avant de lire players[data.id].XY
-    const tireur = players[socket.id] || players[data.id];
+    const tireur = players[data.id] || players[socket.id];
     if (!tireur) return;
 
     const posX = (data.XY) ?? 0;
@@ -188,9 +194,9 @@ io.on('connection', (socket) => {
     };
 
     listeMissiles.push(nouveauMissile);
+    console.log(`Missile ajouté ! Total en cours : ${listeMissiles.length}`);
   });
-
-}); // <--- PLACE LA FERMETURE DE io.on('connection') ICI, TOUT À LA FIN
+});
 
 function moveMonstersServer() {
     const survivantsMissiles = [];
