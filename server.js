@@ -67,6 +67,10 @@ socket.emit('currentPlayers', players);
     // 1. Initialiser le minuteur dès la connexion
     resetMiniteurInactivite(socket);
 
+        // Le joueur a bougé, on remet le compteur à zéro
+        
+        // Logique de déplacement ici (ex: mettre à jour les coordonnées x, y)
+    });
     // 2. Écouter l'événement de mouvement envoyé par le client
 socket.on('playerMoved2', (donneesPosition) => {
     if (players[donnesPosition.id]) {
@@ -81,10 +85,6 @@ socket.on('playerMoved2', (donneesPosition) => {
         resetMiniteurInactivite(donnesPosition);
     }
   });
-        // Le joueur a bougé, on remet le compteur à zéro
-        
-        // Logique de déplacement ici (ex: mettre à jour les coordonnées x, y)
-    });
 
   // 5. Gérer la déconnexion d'un joueur
   
