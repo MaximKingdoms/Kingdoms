@@ -46,8 +46,8 @@ io.on('connection', (socket) => {
   socket.on('playerfound', (data) => {
     console.log(`Joueur connecté : ${data.nomjoueur}`);
 
-    players[data.id] = {
-      id: data.id,
+    players[socket.id] = {
+      id: socket.id,
       Nomhero: data.nomjoueur,
       XY: data.mapxxx,      
       Yx: data.mapyyy,      
