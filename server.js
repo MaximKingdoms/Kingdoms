@@ -73,7 +73,7 @@ io.on('connection', (socket) => {
       players[pid].XY = donneesPosition.pixelX - 25;
       players[pid].Yx = donneesPosition.pixelY - 25;
       resetMiniteurInactivite(socket);
-      players[pid}.Currenthp = donneesPosition.currenthp;
+      players[pid].Currenthp = donneesPosition.currenthp;
     }
   });
 
