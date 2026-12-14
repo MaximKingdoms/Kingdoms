@@ -141,6 +141,13 @@ io.on('connection', (socket) => {
   });
 
   socket.on('monstre', (data) => {
+    // Côté serveur, avant d'ajouter un nouveau monstre :
+const nbMonstresActuels = Object.keys(monsters).length;
+const maxMonstresServeur = Object.keys(players).length * 12; // 12 monstres max par joueur connecté
+if (nbMonstresActuels >= maxMonstresServeur) {
+    return; // Ignore la demande si le plafond est atteint
+}
+
     const posX = data.XY ?? 0;
     const posY = data.Yx ?? 0;
 
@@ -258,15 +265,9 @@ monstersArray.forEach(monster => {
         return;
     }
 
-    // 👉 C'EST ICI QU'IL FAUT LE METTRE :
     if (monster.power <= 0 || (monster.hp !== undefined && monster.hp <= 0)) {
-        if (!monster.isDeleting) {
-            monster.isDeleting = true;
-            setTimeout(() => {
-                io.emit('monsterRemoved', { id: monster.id });
-                delete monsters[monster.id];
-            }, 500);
-        }
+        io.emit('monsterRemoved', { id: monster.id });
+        delete monsters[monster.id];
         return;
     }
 
