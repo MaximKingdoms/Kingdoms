@@ -556,7 +556,7 @@ function resetMiniteurInactivite(socket) {
 }
 
 // 1. DÉFINITION DE LA GRILLE (À placer en haut de votre fichier)
-const ZONE_SIZE = 350; // Ajustez cette valeur (ex: la taille moyenne d'un écran de jeu en pixels)
+const ZONE_SIZE = 1000; // Ajustez cette valeur (ex: la taille moyenne d'un écran de jeu en pixels)
 
 function getZoneKey(x, y) {
     const zoneX = Math.floor(x / ZONE_SIZE);
