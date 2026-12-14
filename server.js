@@ -139,6 +139,18 @@ io.on('connection', (socket) => {
       summons[hitdata.monstername].power = hitdata.monsterhp;
     }
   });
+socket.on('clearMyMonsters', (data) => {
+    const targetPlayerId = data?.playerId || socket.id;
+
+    Object.keys(monsters).forEach(id => {
+        const m = monsters[id];
+        // Supprime uniquement les monstres liés à ce joueur (playerbound)
+        if (m && m.playerbound === targetPlayerId) {
+            io.emit('monsterRemoved', { id: id });
+            delete monsters[id];
+        }
+    });
+});
 
   socket.on('monstre', (data) => {
     // Côté serveur, avant d'ajouter un nouveau monstre :
