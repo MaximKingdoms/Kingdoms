@@ -245,7 +245,7 @@ const playerCandidates = isAllDead ? deadPlayers : livingPlayers;
 
 const livingMonsters = monstersArray.filter(m => m && m.power > 0);
 const step = 2.4;
-const MAX_DIST_SQ = 400 * 400; // 160000 (Évite le Math.sqrt)
+const MAX_DIST_SQ = 1500 * 1500; // 2250000 : couvre tout l'écran d'ordinateur sans supprimer les monstres aux bords
 
 // --- 2. GESTION DES MONSTRES ---
 monstersArray.forEach(monster => {
